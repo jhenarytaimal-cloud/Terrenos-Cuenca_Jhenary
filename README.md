@@ -31,3 +31,15 @@ La condición favorable exige servicios básicos, alcantarillado y topografía p
 - Cartografía derivada: https://github.com/wf-farez/poblacion-cuenca (sectores-cuenca.geojson, censo 2022).
 - Ubicación de referencia Santa Isabel: https://mapcarta.com/es/19648514.
 - Guía oficial de GitHub Pages: https://docs.github.com/es/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site.
+
+
+## Versión 3 — laboratorio de modelos
+- `modelos.html` y `modelos.js`: regresión lineal interactiva, Cov(X,Y) muestral, Pearson, R² óptimo y manual, EMC y J. Selección de X (superficie o ln de superficie), Y (precio total o unitario), filtros de rango y exclusión temporal opcional de atípicos de Y.
+- Intercepto y pendiente con límites editables y controles deslizantes; rectas, curvas condicionadas de costo y superficie 3D / mapa de calor. Ajuste óptimo por mínimos cuadrados; R² manual puede ser negativo.
+- Gráficas descriptivas: puntos y atípicos identificables por ID, precio, superficie, ubicación y condición; histograma y frecuencia acumulada muestran frecuencias al interactuar. Los datos no se modifican.
+- En GitHub Pages, subir los archivos de esta versión a la raíz de la rama main. Los enlaces son relativos, sin dependencias externas. 
+
+## Versión 4 — refinamiento visual
+- Superficie 3D con rotación por arrastre, inclinación, zoom y controles de cámara. Se conserva la selección directa de parámetros y el mapa de calor.
+- Paleta secuencial verde agua y azul en mapa y tarjetas. Créditos del docente en las tres páginas.
+- Se retiran los bloques visibles de metodología y fórmulas; los cálculos no cambian.
