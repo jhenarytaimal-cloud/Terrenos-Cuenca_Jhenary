@@ -13,7 +13,7 @@ const axis=(x1,y1,x2,y2,c='chartline')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+
 const label=(x,y,t,a='middle')=>'<text class="charttext" x="'+x+'" y="'+y+'" text-anchor="'+a+'">'+esc(t)+'</text>';
 const svg=(s,w=580,h=300)=>'<svg class="chart" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg" role="group">'+s+'</svg>';
 const empty='<p class="empty">No hay suficientes observaciones con variación en X e Y para ajustar una recta.</p>';
-let model=null,b=0,w=0,selected=null,ranges={b:[0,1],w:[0,1]};
+let model=null,b=0,w=0,selected=null,resSelected=null,validation=null,ranges={b:[0,1],w:[0,1]};
 $('mpar').innerHTML += [...new Set(DATA.map(r=>r.par))].sort().map(p=>'<option>'+esc(p)+'</option>').join('');
 const xName=()=>$('mx').value==='a'?'Superficie (m²)':'ln(Superficie)';
 const yName=()=>$('my').value==='p'?'Precio total (USD)':'Precio unitario (USD/m²)';
@@ -35,34 +35,48 @@ function setRanges(){
  b=m.bs;w=m.ws;syncControls();
 }
 function bounds(k){return ranges[k]}
-function syncControls(){for(let [k,v] of [['b',b],['w',w]]){let [l,h]=bounds(k);$(k+'slide').min=l;$(k+'slide').max=h;$(k+'slide').value=v;$(k+'num').value=Number(v.toPrecision(12));$(k+'val').textContent=fmt(v,k==='w'?6:2)}}
+function syncControls(skip=''){for(let [k,v] of [['b',b],['w',w]]){let [l,h]=bounds(k);$(k+'slide').min=l;$(k+'slide').max=h;$(k+'slide').value=v;if(k!==skip)$(k+'num').value=Number(v.toPrecision(12));$(k+'val').textContent=fmt(v,k==='w'?6:2)}}
 function updateSelection(){
- selected=null;
+ selected=null;resSelected=null;
  let rows=DATA.filter(r=>(!$('mpar').value||r.par===$('mpar').value)&&(!$('mzone').value||r.z===$('mzone').value)&&(!$('mcond').value||($('mcond').value==='fav'?favored(r):!favored(r)))&&r.a>=input('amin',0)&&r.a<=input('amax',Infinity)&&r.p>=input('pmin',0)&&r.p<=input('pmax',Infinity)).map(r=>({...r,X:xValue(r.a),Y:r[$('my').value]}));
  let n0=rows.length,out=0;
  if(n0){let ys=rows.map(r=>r.Y).sort((a,b)=>a-b),a=q(ys,.25),c=q(ys,.75),iq=c-a;rows.forEach(r=>{r.out=r.Y<a-1.5*iq||r.Y>c+1.5*iq});out=rows.filter(r=>r.out).length;if($('mout').value==='exclude')rows=rows.filter(r=>!r.out)}
  $('mactive').textContent=rows.length+' de '+DATA.length+' terrenos en el modelo · '+out+' atípicos detectados en '+n0+' registros antes de excluir · '+($('mout').value==='exclude'?'exclusión temporal activa':'todos conservados')+'.';
- model=fit(rows);
+ model=fit(rows);validation=model?validationSplit(rows):null;variableLabels();
  for(let id of ['optimal','bslide','wslide','bnum','wnum','bmin','bmax','wmin','wmax','predarea'])$(id).disabled=!model;
- if(!model){for(let id of ['mkpis','mplot','mequation','merrors','curveb','curvew','surface','interpretation','prediction'])$(id).innerHTML=empty;$('mpoint').textContent='No hay modelo para esta selección.';$('surfaceinfo').textContent='Sin superficie de costo.';$('bval').textContent='—';$('wval').textContent='—';$('range-status').textContent='';return}
+ if(!model){for(let id of ['mkpis','association-text','optimal-equation','optimal-metrics','coefficient-text','mplot','mequation','merrors','curveb','curvew','surface','error-compare','error-text','residual-plot','residual-summary','residual-text','residual-table','validation-results','interpretation','prediction'])$(id).innerHTML=empty;$('mpoint').textContent='No hay modelo para esta selección.';$('residual-info').textContent='Sin residuos para esta selección.';$('surfaceinfo').textContent='Sin superficie de costo.';$('bval').textContent='—';$('wval').textContent='—';$('range-status').textContent='';return}
  setRanges();$('range-status').textContent='';render();
 }
-function changeParam(k,value){
+function changeParam(k,value,preserveInput=false){
  if(!model||!Number.isFinite(value))return;
  let [l,h]=bounds(k);value=Math.max(l,Math.min(h,value));
- if(k==='b')b=value;else w=value;syncControls();render();
+ if(k==='b')b=value;else w=value;syncControls(preserveInput?k:'');render();
 }
 function changeBounds(k){
  if(!model)return;let l=+$(k+'min').value,h=+$(k+'max').value;
  if($(k+'min').value===''||$(k+'max').value===''||!Number.isFinite(l)||!Number.isFinite(h)||h<=l){$('range-status').textContent='El máximo debe ser mayor que el mínimo. Corrige ambos límites.';return}
  ranges[k]=[l,h];$('range-status').textContent='';changeParam(k,k==='b'?b:w);
 }
+function variableLabels(){
+ const log=$('mx').value==='log',unit=$('my').value==='x';
+ $('model-x').textContent=log?'Logaritmo natural del metraje':'Metraje del terreno';
+ $('model-xdesc').textContent=log?'Transformación de la superficie medida en m².':'Cuantitativa continua · superficie en m².';
+ $('model-y').textContent=unit?'Precio por metro cuadrado':'Valor económico del terreno';
+ $('model-ydesc').textContent=unit?'Cuantitativa continua · precio unitario en USD/m².':'Cuantitativa continua · precio total anunciado en USD.';
+ return {log,unit,yUnit:unit?'USD/m²':'USD',square:unit?'(USD/m²)²':'USD²',covUnit:log?(unit?'USD/m²':'USD'):(unit?'m²·(USD/m²)':'m²·USD'),slopeUnit:log?(unit?'USD/m² por unidad de ln(m²)':'USD por unidad de ln(m²)'):(unit?'(USD/m²)/m²':'USD/m²')};
+}
+function equation(bb,ww){return 'Ŷ = '+fmt(bb)+' '+(ww>=0?'+':'−')+' '+fmt(Math.abs(ww),6)+' X'}
+function kpi(label,value,primary=false){return '<div class="kpi '+(primary?'primary':'')+'"><small>'+label+'</small><strong>'+value+'</strong></div>'}
+function association(m){let strength=Math.abs(m.r)<.3?'débil':Math.abs(m.r)<.7?'moderada':'fuerte',dir=m.r>1e-12?'positiva':m.r<-1e-12?'negativa':'prácticamente nula';return {strength,dir}}
 function markers(m){
- const vals=[['Registros',fmt(m.n,0)],['Cov(X,Y)',fmt(m.cov,2)],['Pearson (r)',fmt(m.r,4)],['R² óptimo',fmt(m.r2,4)]];
- $('mkpis').innerHTML=vals.map((v,i)=>'<div class="kpi '+(i===3?'primary':'')+'"><small>'+v[0]+'</small><strong>'+v[1]+'</strong></div>').join('');
- let j=cost(b,w),r2=1-2*j*m.n/m.yy;
- $('mequation').innerHTML='<span class="model-equation">Ŷ = '+fmt(b)+' '+(w>=0?'+':'−')+' '+fmt(Math.abs(w),6)+' X</span>';
- $('merrors').innerHTML=[['R² manual',fmt(r2,4)],['EMC (manual)',fmt(2*j)],['J (manual)',fmt(j)],['J mínimo',fmt(cost(m.bs,m.ws))],['θ₀ óptimo',fmt(m.bs)],['θ₁ óptimo',fmt(m.ws,6)]].map(v=>'<div class="stat"><span>'+v[0]+'</span><b>'+v[1]+'</b></div>').join('');
+ const v=variableLabels(),a=association(m),j=cost(b,w),r2=1-2*j*m.n/m.yy;
+ $('mkpis').innerHTML=kpi('Registros',fmt(m.n,0))+kpi('Covarianza ('+v.covUnit+')',fmt(m.cov))+kpi('Correlación de Pearson',fmt(m.r,4),true);
+ $('association-text').innerHTML='<h3>Interpretación de la asociación</h3><p>La covarianza muestral de <b>'+fmt(m.cov)+' '+v.covUnit+'</b> tiene signo '+(m.cov>0?'positivo':m.cov<0?'negativo':'nulo')+'. El signo indica la dirección de la variación conjunta, pero su magnitud depende de las unidades. Pearson (<b>r = '+fmt(m.r,4)+'</b>) indica una asociación lineal '+a.dir+(a.dir==='prácticamente nula'?'':' '+a.strength)+'. No implica causalidad.</p>';
+ $('optimal-equation').textContent=equation(m.bs,m.ws);
+ $('optimal-metrics').innerHTML=kpi('Intercepto θ₀ óptimo ('+v.yUnit+')',fmt(m.bs))+kpi('Pendiente θ₁ óptima',fmt(m.ws,6))+kpi('R² óptimo',fmt(m.r2,4),true)+kpi('Variación de Y explicada',fmt(100*m.r2,2)+'%');
+ $('coefficient-text').innerHTML='<p><b>Intercepto:</b> '+money(m.bs)+' '+v.yUnit+' como estimación cuando X = 0. Puede quedar fuera de los datos observados y no interpretarse como precio real de un terreno de área cero. <b>Pendiente:</b> '+fmt(m.ws,6)+' '+v.slopeUnit+'; cambio estimado de Y por una unidad adicional de X. <b>R²:</b> '+fmt(100*m.r2,2)+'% de la variación observada de Y queda explicada por la recta en la muestra.</p>';
+ $('mequation').textContent=equation(b,w);
+ $('merrors').innerHTML=[['R² actual',fmt(r2,4)],['EMC actual ('+v.square+')',fmt(2*j)],['J actual',fmt(j)],['J mínimo',fmt(cost(m.bs,m.ws))]].map(v=>'<div class="stat"><span>'+v[0]+'</span><b>'+v[1]+'</b></div>').join('');
 }
 function drawScatter(m){
  let L=64,R=560,T=18,B=266,dx=m.xmax-m.xmin,lo=Math.min(m.ymin,b+w*m.xmin,b+w*m.xmax,m.bs+m.ws*m.xmin,m.bs+m.ws*m.xmax),hi=Math.max(m.ymax,b+w*m.xmin,b+w*m.xmax,m.bs+m.ws*m.xmin,m.bs+m.ws*m.xmax),pad=(hi-lo||1)*.06;lo-=pad;hi+=pad;
@@ -129,18 +143,57 @@ function surface(){
  $('surfaceinfo').textContent='J actual: '+fmt(cost(b,w))+' · J mínimo global: '+fmt(zmin)+(m.bs<bl||m.bs>bh||m.ws<wl||m.ws>wh?' · El mínimo global está fuera del rango visible.':' · El mínimo global está dentro del rango.');
  $('surface').querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{if(Date.now()<skipSurfaceClick)return;b=+el.dataset.b;w=+el.dataset.w;syncControls();render()});
 }
+/* Diagnóstico: se evalúa la recta actual y se compara con el ajuste óptimo. */
+function residualMetrics(rows,bb,ww){
+ const values=rows.map(r=>{const pred=bb+ww*r.X;return {...r,pred,e:r.Y-pred}});
+ const n=values.length,emc=mean(values.map(r=>r.e*r.e));return {values,n,emc,rmse:Math.sqrt(emc),mae:mean(values.map(r=>Math.abs(r.e))),bias:mean(values.map(r=>r.e)),pos:values.filter(r=>r.e>1e-8).length,neg:values.filter(r=>r.e<-1e-8).length};
+}
+function hash(txt){let h=2166136261;for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function validationSplit(rows){
+ if(rows.length<10)return null;
+ const groups=new Map();for(const r of rows){const key=r.par+'|'+r.a+'|'+r.p; if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
+ if(groups.size<5)return null;
+ const ordered=[...groups.entries()].sort((a,b)=>hash('cuenca-2026|'+a[0])-hash('cuenca-2026|'+b[0])||a[0].localeCompare(b[0]));
+ let test=[],train=[],target=Math.round(rows.length*.2);
+ for(const [key,rs] of ordered){if(test.length<target&&rows.length-test.length-rs.length>=2)test.push(...rs);else train.push(...rs)}
+ const f=fit(train);if(!f||test.length<2)return null;
+ const m=residualMetrics(test,f.bs,f.ws),avg=mean(test.map(r=>r.Y)),sst=test.reduce((s,r)=>s+(r.Y-avg)**2,0),r2=sst>0?1-(m.emc*m.n)/sst:NaN;
+ return {train:train.length,test:test.length,rmse:m.rmse,mae:m.mae,emc:m.emc,r2};
+}
+function errorsAndResiduals(m){
+ const v=variableLabels(),opt=residualMetrics(m.rows,m.bs,m.ws),cur=residualMetrics(m.rows,b,w),optimal=$('res-mode').value==='optimal',d=optimal?opt:cur;
+ const ratio=opt.emc>0?100*(cur.emc-opt.emc)/opt.emc:NaN;
+ $('error-compare').innerHTML='<div class="error-card"><span class="var-tag">RECTA ACTUAL</span><small>EMC ('+v.square+')</small><strong>'+fmt(cur.emc)+'</strong><small>RMSE ('+v.yUnit+')</small><b>'+fmt(cur.rmse)+'</b></div><div class="error-card optimal-card"><span class="var-tag">RECTA ÓPTIMA</span><small>EMC mínimo ('+v.square+')</small><strong>'+fmt(opt.emc)+'</strong><small>RMSE mínimo ('+v.yUnit+')</small><b>'+fmt(opt.rmse)+'</b></div>';
+ const close=Math.abs(cur.emc-opt.emc)<=Math.max(1e-7,opt.emc*1e-10);
+ $('error-text').innerHTML='<p>El EMC actual es <b>'+fmt(cur.emc)+' '+v.square+'</b> y la raíz del EMC es <b>'+fmt(cur.rmse)+' '+v.yUnit+'</b>. El RMSE mide la magnitud cuadrática típica del error, no un intervalo de predicción. '+(close?'Los parámetros actuales alcanzan el mínimo del error.':Number.isFinite(ratio)?'La recta actual aumenta el EMC en '+fmt(Math.max(0,ratio),2)+'% respecto al ajuste óptimo.':'La recta actual tiene más error que el mínimo.')+' El costo J mostrado arriba es EMC / 2.</p>';
+ const ranked=[...d.values].sort((a,b)=>Math.abs(b.e)-Math.abs(a.e)),worst=new Set(ranked.slice(0,5).map(r=>r.id)), maxAbs=Math.max(1,...d.values.map(r=>Math.abs(r.e)))*1.06;
+ const minPred=Math.min(...d.values.map(r=>r.pred)),maxPred=Math.max(...d.values.map(r=>r.pred)),pad=(maxPred-minPred||Math.max(1,Math.abs(minPred)*.1))*.06,xmin=minPred-pad,xmax=maxPred+pad;
+ const L=81,R=564,T=18,B=273,px=x=>L+(R-L)*(x-xmin)/(xmax-xmin),py=e=>T+(B-T)*(maxAbs-e)/(2*maxAbs);
+ let graph='';for(let i=0;i<=4;i++){const y=maxAbs*(1-i/2),x=xmin+(xmax-xmin)*i/4;graph+=axis(L,py(y),R,py(y),'model-grid')+label(L-6,py(y)+3,short(y),'end')+label(px(x),B+16,short(x))}
+ graph+=axis(L,T,L,B)+axis(L,B,R,B)+'<line x1="'+L+'" x2="'+R+'" y1="'+py(0)+'" y2="'+py(0)+'" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>'+label(R-8,py(0)-7,'Error cero','end')+label((L+R)/2,B+36,'Valor estimado ('+v.yUnit+')')+'<text class="charttext" transform="translate(13 '+((T+B)/2)+') rotate(-90)" text-anchor="middle">Residuo ('+v.yUnit+')</text>';
+ graph+=d.values.map(r=>'<circle tabindex="0" class="chart-point '+(resSelected===r.id?'picked':'')+'" data-res="'+r.id+'" cx="'+px(r.pred)+'" cy="'+py(r.e)+'" r="'+(worst.has(r.id)?4.8:3.5)+'" fill="'+(worst.has(r.id)?'#bd5d4c':'#5286b5')+'" opacity=".86"><title>ID '+r.id+' · Residuo '+fmt(r.e)+' '+v.yUnit+'</title></circle>').join('');
+ $('residual-plot').innerHTML=svg(graph,590,315);
+ const show=r=>{resSelected=r.id;$('residual-plot').querySelectorAll('.picked').forEach(e=>e.classList.remove('picked'));$('residual-plot').querySelector('[data-res="'+r.id+'"]')?.classList.add('picked');$('residual-info').innerHTML='<b>ID '+r.id+' · '+esc(r.par)+'</b><br>'+fmt(r.a)+' m² · Observado: '+fmt(r.Y)+' '+v.yUnit+' · Estimado: '+fmt(r.pred)+' '+v.yUnit+'<br><b>Residuo: '+fmt(r.e)+' '+v.yUnit+'</b> · '+(r.e>1e-8?'Subestimación':r.e<-1e-8?'Sobreestimación':'Coincidencia')};
+ $('residual-plot').querySelectorAll('[data-res]').forEach(el=>{const r=d.values.find(r=>r.id==el.dataset.res);el.onclick=()=>show(r);el.onpointerenter=()=>show(r);el.onfocus=()=>show(r);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(r)}}});
+ const pick=d.values.find(r=>r.id===resSelected);if(pick)show(pick);else $('residual-info').textContent='Selecciona un punto para consultar el error individual.';
+ const ess=d.emc*d.n,manualR2=1-ess/m.yy;
+ $('residual-summary').innerHTML=[['Recta evaluada',optimal?'Óptima':'Actual'],['Residuo medio ('+v.yUnit+')',fmt(Math.abs(d.bias)<1e-7?0:d.bias)],['Error absoluto medio (MAE)',fmt(d.mae)],['Raíz del EMC (RMSE)',fmt(d.rmse)],['Subestimaciones',d.pos],['Sobreestimaciones',d.neg],['Errores prácticamente nulos',d.n-d.pos-d.neg],['R² de la recta',fmt(manualR2,4)]].map(([l,val])=>'<div class="stat"><span>'+l+'</span><b>'+val+'</b></div>').join('');
+ const max=ranked[0];$('residual-text').innerHTML='<p>El error absoluto medio es <b>'+fmt(d.mae)+' '+v.yUnit+'</b>. El mayor error absoluto alcanza '+fmt(Math.abs(max.e))+' '+v.yUnit+'. Hay '+d.pos+' subestimaciones y '+d.neg+' sobreestimaciones.</p><p>'+((optimal||close)?'En mínimos cuadrados con intercepto, el residuo medio es prácticamente cero por construcción; esto no implica que los errores individuales sean pequeños.':'El residuo medio de '+fmt(Math.abs(d.bias)<1e-7?0:d.bias)+' '+v.yUnit+' indica '+(d.bias>0?'subestimación promedio.':d.bias<0?'sobreestimación promedio.':'ausencia de sesgo medio en esta selección.'))+' Revisa la dispersión y posibles patrones en torno a cero: una forma sistemática o un abanico puede indicar limitaciones del modelo.</p>';
+ $('residual-table').innerHTML='<table><thead><tr><th>ID</th><th>Ubicación</th><th>Metraje (m²)</th><th>Valor real ('+v.yUnit+')</th><th>Valor estimado</th><th>Residuo</th><th>Error absoluto</th></tr></thead><tbody>'+ranked.slice(0,5).map(r=>'<tr><td>'+r.id+'</td><td>'+esc(r.par)+'</td><td>'+fmt(r.a)+'</td><td>'+fmt(r.Y)+'</td><td>'+fmt(r.pred)+'</td><td>'+fmt(r.e)+'</td><td>'+fmt(Math.abs(r.e))+'</td></tr>').join('')+'</tbody></table>';
+ const t=validation;$('validation-results').innerHTML=t?'<div class="kpis validation-kpis">'+kpi('Entrenamiento',fmt(t.train,0))+kpi('Evaluación reservada',fmt(t.test,0))+kpi('RMSE de evaluación ('+v.yUnit+')',fmt(t.rmse))+kpi('R² en evaluación',fmt(t.r2,4))+'</div><p>El error absoluto medio reservado es '+fmt(t.mae)+' '+v.yUnit+'. '+(Number.isFinite(t.r2)?t.r2<0?'El R² negativo indica que, en estos datos reservados, la recta es peor que usar su media observada.': 'El R² de evaluación describe el ajuste sobre registros no usados para estimar sus parámetros.':'No hay variación suficiente de Y en la evaluación para calcular R².')+' La partición mantiene juntos los registros con idéntica ubicación, metraje y precio; es una comprobación interna, no una garantía de precios futuros.</p>':'<p class="muted">Se requieren al menos 10 registros y suficiente variación en entrenamiento y evaluación. Amplía los filtros para hacer la comprobación.</p>';
+}
 function analyze(){
  let m=model,j=cost(b,w),r2=1-2*j*m.n/m.yy,mag=Math.abs(m.r),strength=mag<.3?'débil':mag<.7?'moderada':'fuerte',direction=m.r>0?'positiva':m.r<0?'negativa':'nula';
- let ratio=m.r2,explain=ratio<.3?'La variable X por sí sola explica poco de la variación del precio.':ratio<.7?'La variable X aporta información, pero queda variación importante sin explicar.':'El ajuste explica una parte importante de la variación observada, aunque no garantiza precios futuros.';
- $('interpretation').innerHTML='<div class="model-analysis"><p><b>Relación estadística:</b> Pearson = '+fmt(m.r,3)+', asociación lineal '+direction+' '+strength+'. Covarianza = '+fmt(m.cov)+', con signo '+(m.cov>0?'positivo':m.cov<0?'negativo':'nulo')+'.</p><p><b>Capacidad explicativa:</b> el ajuste óptimo explica el '+fmt(100*ratio,1)+'% de la variación de Y en esta muestra. '+explain+'</p><p><b>Recta manual:</b> R² = '+fmt(r2,3)+'. '+(r2<0?'Es peor que predecir la media de Y.':Math.abs(j-cost(m.bs,m.ws))<=Math.max(1e-8,cost(m.bs,m.ws)*1e-8)?'Coincide con el mínimo de J.':'Ajusta los parámetros para reducir J y acercarte al mínimo.')+'</p><p class="model-highlight">Recomendación al comprador: '+(ratio<.3?'prioriza la mediana de precio/m² de la parroquia y las condiciones reales del terreno, no la predicción aislada.':'usa el modelo como referencia comparativa y contrasta con terrenos de superficie y ubicación similares.')+' No asumas causalidad ni ahorro garantizado.</p></div>';
+ let v=variableLabels(),opt=residualMetrics(m.rows,m.bs,m.ws),ratio=m.r2,explain=ratio<.3?'La variable X por sí sola explica poco de la variación de Y.':ratio<.7?'La variable X aporta información, pero queda variación importante sin explicar.':'El ajuste explica una parte importante de la variación observada, aunque no garantiza precios futuros.';
+ $('interpretation').innerHTML='<div class="model-analysis"><p><b>Relación estadística:</b> Pearson = '+fmt(m.r,3)+', asociación lineal '+direction+' '+strength+'. Covarianza = '+fmt(m.cov)+', con signo '+(m.cov>0?'positivo':m.cov<0?'negativo':'nulo')+'.</p><p><b>Capacidad explicativa:</b> el ajuste óptimo explica el '+fmt(100*ratio,1)+'% de la variación de Y en esta muestra. '+explain+'</p><p><b>Error y residuos:</b> el EMC óptimo es '+fmt(opt.emc)+' '+v.square+' y su RMSE es '+fmt(opt.rmse)+' '+v.yUnit+'. El MAE óptimo es '+fmt(opt.mae)+' '+v.yUnit+' y '+opt.neg+' de '+m.n+' residuos son negativos. Aunque el residuo medio sea cercano a cero, esto no implica que los errores individuales sean pequeños.</p><p><b>Recta manual:</b> R² = '+fmt(r2,3)+'. '+(r2<0?'Es peor que predecir la media de Y.':Math.abs(j-cost(m.bs,m.ws))<=Math.max(1e-8,cost(m.bs,m.ws)*1e-8)?'Coincide con el mínimo de J.':'Ajusta los parámetros para reducir J y acercarte al mínimo.')+'</p><p class="model-highlight">Recomendación al comprador: '+(ratio<.3?'prioriza la mediana de precio/m² de la parroquia y las condiciones reales del terreno, no la predicción aislada.':'usa el modelo como referencia comparativa y contrasta con terrenos de superficie y ubicación similares.')+' No asumas causalidad ni ahorro garantizado.</p></div>';
  prediction();
 }
 function prediction(){if(!model)return;let a=+($('predarea').value),v=b+w*xValue(a),unit=$('my').value==='x',outside=a<model.amin||a>model.amax;
  $('prediction').innerHTML=a>0&&Number.isFinite(v)?'<small>Estimación con la recta manual</small><strong>'+ (v>0?money(unit?v*a:v):'No válida')+'</strong><span>'+(v>0?(unit?money(v)+'/m²':money(v/a)+'/m²'):'El modelo devuelve un precio no positivo.')+'</span>'+(outside?'<p class="model-warn">Fuera de la superficie observada: extrapolación.</p>':''):'<span>Ingresa una superficie positiva.</span>';
 }
-function render(){if(!model)return;markers(model);drawScatter(model);curve('b');curve('w');surface();analyze()}
+function render(){if(!model)return;markers(model);drawScatter(model);curve('b');curve('w');surface();errorsAndResiduals(model);analyze()}
 for(let id of ['mpar','mzone','mcond','amin','amax','pmin','pmax','mx','my','mout'])$(id).addEventListener('input',updateSelection);
-for(let k of ['b','w']){ $(k+'slide').oninput=()=>changeParam(k,Number($(k+'slide').value));$(k+'num').onchange=()=>{if($(k+'num').value!=='')changeParam(k,Number($(k+'num').value))};for(let e of ['min','max'])$(k+e).onchange=()=>changeBounds(k)}
+for(let k of ['b','w']){ $(k+'slide').oninput=()=>changeParam(k,Number($(k+'slide').value));$(k+'num').oninput=()=>{const raw=$(k+'num').value,v=Number(raw),[lo,hi]=bounds(k);if(raw!==''&&Number.isFinite(v)&&v>=lo&&v<=hi)changeParam(k,v,true)};$(k+'num').onchange=()=>{if($(k+'num').value!=='')changeParam(k,Number($(k+'num').value));else syncControls()};$(k+'num').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$(k+'num').blur()}};for(let e of ['min','max'])$(k+e).onchange=()=>changeBounds(k)}
 $('optimal').onclick=()=>{if(!model)return;setRanges();$('range-status').textContent='Parámetros restablecidos al mínimo global.';render()};
 $('surface-mode').onchange=()=>{if(model)surface();else $('surface-controls').hidden=$('surface-mode').value==='2d'};
 for(const [id,key] of [['azimuth','az'],['elevation','el'],['surface-zoom','zoom']]){
@@ -169,5 +222,6 @@ surfaceRoot.addEventListener('pointerup',finishDrag);
 surfaceRoot.addEventListener('pointercancel',finishDrag);
 surfaceRoot.addEventListener('pointerleave',e=>{if(drag&&!drag.moved)finishDrag(e)});
 $('predarea').oninput=prediction;
+$('res-mode').onchange=()=>{if(model){resSelected=null;errorsAndResiduals(model)}};
 $('reset-model').onclick=()=>{for(let id of ['mpar','mzone','mcond','amin','amax','pmin','pmax'])$(id).value='';$('mx').value='a';$('my').value='p';$('mout').value='all';updateSelection()};
 updateSelection();

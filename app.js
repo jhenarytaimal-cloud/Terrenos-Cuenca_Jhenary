@@ -40,7 +40,7 @@ function interactiveStats(d,s){
  }
 }
 // Condición favorable: tres requisitos simultáneos
-function conditions(d,s){let f=d.filter(fav).length,pct=s.n?100*f/s.n:0;$('donut').innerHTML='<div class="donut" style="--pct:'+pct+'%"><span>'+fmt(pct,1)+'%</span></div><div><b style="color:#237d65">'+f+' favorables</b><br><b>'+(s.n-f)+' otras condiciones</b><br><small>'+s.n+' registros</small></div>';$('scores').innerHTML=[3,2,1,0].map(v=>{let n=d.filter(r=>score(r)===v).length;return '<div class="barrow"><span>'+v+' de 3</span><div class="track"><div class="fill" style="width:'+(s.n?100*n/s.n:0)+'%;background:'+(v===3?'#237d65':'#6b94b9')+'"></div></div><b>'+n+'</b></div>'}).join('')}
+function conditions(d,s){let f=d.filter(fav).length,pct=s.n?100*f/s.n:0;$('donut').innerHTML='<div class="donut" style="--pct:'+pct+'%"><span>'+fmt(pct,1)+'%</span></div><div><b style="color:var(--success)">'+f+' favorables</b><br><b>'+(s.n-f)+' otras condiciones</b><br><small>'+s.n+' registros</small></div>';$('scores').innerHTML=[3,2,1,0].map(v=>{let n=d.filter(r=>score(r)===v).length;return '<div class="barrow"><span>'+v+' de 3</span><div class="track"><div class="fill" style="width:'+(s.n?100*n/s.n:0)+'%;background:'+(v===3?'#237d65':'#6b94b9')+'"></div></div><b>'+n+'</b></div>'}).join('')}
 const refMap=new Map(places.map(p=>[p,stats(DATA.filter(r=>r.par===p)).median]));
 const relative=r=>100*(r.x/refMap.get(r.par)-1);
 const comparison=r=>{let v=relative(r);return Number.isFinite(v)?fmt(Math.abs(v),1)+'% '+(v<0?'por debajo de':v>0?'por encima de':'respecto a')+' precio típico de '+r.par:'Sin referencia'};
@@ -59,7 +59,7 @@ if(!groups.length){$('groupbox').innerHTML=empty;return}let max=Math.max(...grou
 function simulation(){let s=stats(current),a=Number($('area').value),v=s[$('simMetric').value];$('sim').innerHTML='<small>Valor referencial</small><strong>'+(a>0?money(a*v):'—')+'</strong><span>'+money(v)+'/m²</span>'}
 
 // Actualización de los componentes según la página y los filtros
-function render(){current=filter();let s=stats(current);$('active').textContent=current.length+' de '+DATA.length+' terrenos en la selección';if(isStats){kpis(s);groupStats(current);charts(current,s);interactiveStats(current,s)}else{territory(filter(true));buyerKpis(current,s);table(current)}conditions(current,s);simulation()}
+function render(){current=filter();let s=stats(current);$('active').textContent=current.length+' de '+DATA.length+' terrenos en la selección';if(isStats){kpis(s);groupStats(current);charts(current,s);interactiveStats(current,s);if(window.renderBivariate)window.renderBivariate(current)}else{territory(filter(true));buyerKpis(current,s);table(current)}conditions(current,s);simulation()}
 let urban=true;
 
 // Mapa coroplético con polígonos interactivos y marcador externo

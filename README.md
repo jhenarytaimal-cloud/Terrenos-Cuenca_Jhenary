@@ -43,3 +43,29 @@ La condición favorable exige servicios básicos, alcantarillado y topografía p
 - Superficie 3D con rotación por arrastre, inclinación, zoom y controles de cámara. Se conserva la selección directa de parámetros y el mapa de calor.
 - Paleta secuencial verde agua y azul en mapa y tarjetas. Créditos del docente en las tres páginas.
 - Se retiran los bloques visibles de metodología y fórmulas; los cálculos no cambian.
+
+## Versión definitiva · Atlas 3D
+
+- `index.html`: entrada territorial interactiva, animaciones por desplazamiento y acceso a los tres apartados.
+- `terrenos.html`: explorador para compradores, mapa, filtros y simulador.
+- `estadistica.html`: análisis bivariado de X = superficie (m²), Y = precio total (USD); tablas descriptivas, frecuencias marginales, tabla cruzada, mediana por intervalo, covarianza, Pearson, R², interpretación y conclusiones actualizadas por filtros. Conserva la estadística complementaria del precio por m².
+- `modelos.html`: regresión, recta ajustable, error y superficie de costo 3D.
+- `theme.js`: tema claro/oscuro persistente en todas las páginas; respeta preferencias de movimiento reducido.
+- `atlas.js`, `atlas.css`: visualización introductoria.
+- `bivariado.js`: análisis de las observaciones pareadas, exportación CSV de selección. Intervalos de cuartiles de la muestra original, con límites inclusivos a la derecha; no se eliminan atípicos.
+- Se conserva la base de 195 ofertas y la cartografía de la versión anterior.
+
+### Publicación en GitHub Pages
+Descomprime el ZIP, abre la carpeta Terrenos-Cuenca en VS Code, revisa `index.html` con Live Server, y sube **todos los archivos dentro de la carpeta** a la raíz del repositorio existente. Reemplaza los archivos anteriores. GitHub Pages continúa con la rama main / raíz; no hace falta volver a configurar Pages. El archivo `terrenos.html` contiene el explorador anterior.
+
+## Auditoría de la rúbrica (10 puntos)
+La navegación mantiene Estadística descriptiva separada de Modelo predictivo.
+- Variables X (metraje) e Y (precio total), covarianza muestral y Pearson con interpretación: sección Asociación.
+- Dispersión, ecuación óptima, pendiente, intercepto y R²: sección Regresión.
+- Error medio cuadrático (EMC = promedio de los residuos cuadrados), RMSE y diagnóstico: sección Residuos. Se contrasta el ajuste actual con el óptimo y se muestra una gráfica interactiva de residuos frente a estimaciones, los mayores errores y un chequeo interno entrenamiento/evaluación agrupado por ubicación, metraje y precio idénticos.
+- Función de costo J = EMC / 2: sección Costo, controles θ₀ y θ₁, curvas, superficie 3D, mínimo global.
+- Conclusiones estadísticas y recomendación al comprador: sección Conclusiones.
+- Se conserva el dashboard de compradores, los datos originales, Atlas 3D y tema claro/oscuro.
+
+## Navegación y diseño final
+La navegación principal permanece centrada y fija en la parte superior. El índice lateral numera las secciones de cada dashboard, resalta la sección visible y se convierte en un menú desplegable en pantallas estrechas. Los cálculos, datos, filtros y conclusiones de la auditoría anterior no se modificaron.

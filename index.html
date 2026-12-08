@@ -1,4 +1,49 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#142f50"><title>Observatorio de Terrenos | Cuenca</title><link rel="stylesheet" href="./style.css"></head><body data-page="buyer">
-<header><div class="brand"><span class="emblem">UC</span><div><b>OBSERVATORIO TERRITORIAL</b><small>Estadística Analítica · Universidad de Cuenca</small></div></div><span class="preview">PROYECTO ACADÉMICO</span></header>
-<main><section class="hero buyer-hero"><div><span class="eyebrow">TERRENOS · CUENCA Y SANTA ISABEL</span><h1>Encuentra un terreno<br>que se ajuste a ti.</h1><p>Compara precios, superficie y condiciones en un solo lugar. Selecciona una ubicación y filtra las opciones según tu presupuesto.</p></div><div class="hero-count"><strong>195</strong><span>terrenos de referencia</span><small>7 ubicaciones en la base</small></div></section><nav class="page-nav" aria-label="Navegación"><a class="current" href="./index.html">Buscar terrenos</a><a href="./estadistica.html">Análisis estadístico</a><a href="./modelos.html">Modelos estadísticos</a><span class="navspacer"></span><a href="#territorio">Mapa</a><a href="#terrenos">Resultados</a></nav><section class="filter panel"><div class="heading"><h2>Personaliza tu búsqueda</h2><button id="reset" class="secondary">Restablecer</button></div><div class="controls"><label>Ubicación<select id="par"><option value="">Todas</option></select></label><label>Zona registrada<select id="zone"><option value="">Todas</option><option>Urbano</option><option>Rural</option></select></label><label>Condición<select id="condition"><option value="">Todas</option><option value="fav">Favorable</option><option value="other">Otras condiciones</option></select></label><label>Precio máximo (USD)<input id="budget" type="number" min="0" placeholder="Sin límite"></label><label>Superficie mínima (m²)<input id="minArea" type="number" min="0" placeholder="Sin mínimo"></label></div><div class="checks"><label><input id="services" type="checkbox"> Servicios básicos</label><label><input id="sewer" type="checkbox"> Alcantarillado</label><label><input id="flat" type="checkbox"> Topografía plana</label></div><p id="active" class="muted" role="status"></p></section><section><div id="buyer-kpis" class="kpis"></div></section><section id="territorio"><div class="heading"><div><span class="eyebrow">EXPLORA EL TERRITORIO</span><h2>Elige una parroquia</h2></div><label class="compact">Indicador<select id="metric"><option value="median">Precio típico por m²</option><option value="fav">Condición favorable (%)</option><option value="n">Terrenos disponibles</option></select></label></div>
-<div class="map-layout"><div class="panel"><div class="heading"><h3>Mapa territorial</h3><div class="map-switch"><button class="secondary" id="city">Ciudad</button><button class="secondary" id="zoom">Cantón + exterior</button></div></div><p class="muted">Selecciona una zona del mapa para buscar terrenos. Las áreas grises no tienen datos en la selección.</p><div id="map"></div><div id="mapinfo" class="map-info" aria-live="polite"></div><p class="muted">Áreas derivadas de la cartografía censal 2022: <a href="https://github.com/wf-farez/poblacion-cuenca" target="_blank" rel="noopener">poblacion-cuenca</a>. Límites referenciales, no catastrales. Santa Isabel: marcador de cabecera, sin polígono cantonal.</p><div class="legend"><span>Menor</span><i></i><span>Mayor</span></div><div class="mapkeys"><span><i class="key-gray"></i>Sin datos</span><span><i class="key-ext"></i>Cantón externo</span></div><small>Santa Isabel se incluye como cantón externo.</small></div><div class="panel"><h3>Compara ubicaciones</h3><p class="muted">Pulsa el sector que te interesa.</p><div id="tiles" class="tiles"></div><div id="ranking" class="bars"></div></div></div></section><section id="terrenos"><span class="eyebrow">ENCUENTRA TU TERRENO</span><div class="heading"><h2>Terrenos que coinciden</h2><label class="compact">Ordenar<select id="sort"><option value="x">Menor precio/m²</option><option value="p">Menor precio total</option><option value="a">Mayor superficie</option><option value="score">Mejor condición</option><option value="benefit">Precio frente a su zona</option></select></label></div><p class="muted">Compara precio, superficie y requisitos cumplidos. Los enlaces de oferta proceden de la base académica y pueden estar desactualizados.</p><div id="results" class="results"></div><div id="table" class="panel tablebox"></div><button id="more" class="secondary">Mostrar más registros</button></section><section id="condicion"><span class="eyebrow">CONDICIONES</span><h2>¿Qué terrenos cumplen los requisitos?</h2><div class="twocol"><div class="panel"><h3>Condición del terreno</h3><div id="donut" class="donutbox"></div><div class="formula">Favorable = servicios básicos + alcantarillado + topografía plana (los tres obligatorios)</div></div><div class="panel"><h3>Requisitos cumplidos</h3><p class="muted">Un punto por cada requisito cumplido.</p><div id="scores" class="bars"></div><p class="muted">La puntuación no reemplaza la condición original.</p></div></div></section><section id="simulador"><span class="eyebrow">PLANIFICA TU BÚSQUEDA</span><h2>¿Cuánto podría costar?</h2><div class="panel"><h3>Simulador de valor referencial</h3><label>Superficie (m²)<input id="area" type="number" min="1" value="500"></label><label>Precio de referencia<select id="simMetric"><option value="median">Precio típico del conjunto</option><option value="weighted">Precio promedio por superficie</option><option value="mean">Precio promedio por terreno</option></select></label><div id="sim" class="simulation"></div><p class="muted">Precio total = superficie × precio unitario de referencia.</p></div></section><footer>Proyecto académico · Estadística Analítica · Universidad de Cuenca.<br><strong>Docente encargado: Ing. Rodrigo Guamán.</strong><br> Fuente: Datos de terrenos de Cuenca, 195 registros de ofertas, no transacciones verificadas. No sustituye una inspección, tasación, revisión legal ni verificación del anuncio.</footer></main><script src="./data.js"></script><script src="./geometry.js"></script><script src="./app.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explora el Observatorio de Terrenos de Cuenca, con una cartografía 3D y análisis de 195 ofertas.">
+<title>Observatorio de Terrenos · Cuenca</title>
+<link rel="stylesheet" href="atlas.css">
+<script>if(["#territorio","#terrenos","#condicion","#simulador"].includes(location.hash))location.replace("./terrenos.html"+location.hash);</script><script src="theme.js"></script><script src="geometry.js" defer></script><script src="data.js" defer></script><script src="atlas.js" defer></script>
+</head>
+<body class="atlas">
+<header class="top">
+<a class="brand" href="./index.html"><span class="brandmark"><svg viewBox="0 0 32 32" fill="none"><path d="M4 21 16 5l12 16-12 7-12-7Z M4 21l12-7 12 7M16 5v23" stroke="currentColor" stroke-width="1.5"/></svg></span><span>OBSERVATORIO DE TERRENOS <small>ESTADÍSTICA ANALÍTICA · UCUENCA</small></span></a>
+<nav aria-label="Navegación principal"><a class="active" href="./index.html">Inicio</a><a href="./terrenos.html">Buscar terrenos</a><a href="./estadistica.html">Estadística</a><a href="./modelos.html">Modelo predictivo</a></nav>
+<div class="head-actions"><button class="theme-toggle" data-theme-toggle aria-label="Cambiar modo de color">Modo oscuro</button><a class="skip" href="#access">Ir al observatorio</a></div>
+</header>
+<main>
+<section class="experience" aria-label="Recorrido interactivo">
+<div class="sticky">
+<div class="story">
+<div class="kicker"><span class="tinyline"></span><span id="eyebrow">ATLAS 3D / CUENCA</span></div>
+<div class="storybody" id="storybody" aria-live="polite">
+<div class="counter" id="counter">01 / 04</div>
+<h1 id="headline">Conoce el lugar antes de elegir.</h1>
+<p id="description">Explora seis zonas de Cuenca y Santa Isabel como referencia externa.</p>
+<div class="metrics" id="metrics"></div>
+</div>
+<div class="storyfoot"><button class="next" id="next">Continuar <span>↓</span></button><span class="scrollHint">Desliza para transformar la escena</span></div>
+</div>
+<div class="stage">
+<div class="stagehead"><div><span class="signal"></span><span id="scenename">CARTOGRAFÍA TERRITORIAL</span></div><span id="visualType">VISUALIZACIÓN 3D</span></div>
+<canvas id="viz" role="img" aria-label="Visualización tridimensional de los datos del proyecto"></canvas>
+<div class="stagefoot"><span id="caption">Cada esfera representa una oferta de la base.</span><button id="rotate" class="rotate" aria-pressed="false">Rotar vista</button></div>
+<div class="stageindex" id="stageindex" aria-label="Escenas de la presentación"></div>
+</div>
+</div>
+<div class="track" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
+</section>
+<section id="access" class="finish">
+<div class="kicker"><span class="tinyline"></span> EXPLORA CON CONFIANZA</div>
+<h2>Los datos son el punto de partida.</h2>
+<p>Consulta los precios, compara zonas y revisa qué condiciones cumplen los terrenos. El análisis estadístico y el modelo están disponibles en el observatorio.</p>
+<div class="launch"><a href="./terrenos.html">Buscar terrenos <small>Explora el mapa y las ofertas</small></a><a href="./estadistica.html">Análisis estadístico <small>Compara distribuciones y valores</small></a><a href="./modelos.html">Modelo predictivo <small>Evalúa el ajuste y la incertidumbre</small></a></div>
+<p class="fine">Datos de terrenos de Cuenca · Ofertas de referencia, no ventas verificadas. Comprueba la documentación y condiciones de cada terreno antes de decidir.</p>
+<a class="other" href="./estadistica.html#bivariado">Ver análisis de superficie y precio</a>
+</section>
+</main>
+<footer>PROYECTO ACADÉMICO · UNIVERSIDAD DE CUENCA <span>Docente encargado: Ing. Rodrigo Guamán</span></footer>
+</body></html>
