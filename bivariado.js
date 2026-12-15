@@ -29,5 +29,5 @@
   $('bi-download').disabled=!n;$('bi-download').onclick=()=>{const lines=['ID,Ubicacion,Superficie_m2,Precio_USD',...rows.map(v=>[v.id,'"'+v.par.replace(/"/g,'""')+'"',v.a,v.p].join(','))];const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='superficie-precio-cuenca.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  }
  window.renderBivariate=render;
- render(current);
+ render(current);if(window.labStatsBridge)window.labStatsBridge(current);
 })();

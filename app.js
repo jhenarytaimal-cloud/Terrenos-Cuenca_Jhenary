@@ -59,7 +59,7 @@ if(!groups.length){$('groupbox').innerHTML=empty;return}let max=Math.max(...grou
 function simulation(){let s=stats(current),a=Number($('area').value),v=s[$('simMetric').value];$('sim').innerHTML='<small>Valor referencial</small><strong>'+(a>0?money(a*v):'—')+'</strong><span>'+money(v)+'/m²</span>'}
 
 // Actualización de los componentes según la página y los filtros
-function render(){current=filter();let s=stats(current);$('active').textContent=current.length+' de '+DATA.length+' terrenos en la selección';if(isStats){kpis(s);groupStats(current);charts(current,s);interactiveStats(current,s);if(window.renderBivariate)window.renderBivariate(current)}else{territory(filter(true));buyerKpis(current,s);table(current)}conditions(current,s);simulation()}
+function render(){current=filter();let s=stats(current);$('active').textContent=current.length+' de '+DATA.length+' terrenos en la selección';if(isStats){kpis(s);groupStats(current);charts(current,s);interactiveStats(current,s);if(window.renderBivariate)window.renderBivariate(current);if(window.labStatsBridge)window.labStatsBridge(current)}else{territory(filter(true));buyerKpis(current,s);table(current)}conditions(current,s);simulation()}
 let urban=true;
 
 // Mapa coroplético con polígonos interactivos y marcador externo

@@ -69,3 +69,34 @@ La navegación mantiene Estadística descriptiva separada de Modelo predictivo.
 
 ## Navegación y diseño final
 La navegación principal permanece centrada y fija en la parte superior. El índice lateral numera las secciones de cada dashboard, resalta la sección visible y se convierte en un menú desplegable en pantallas estrechas. Los cálculos, datos, filtros y conclusiones de la auditoría anterior no se modificaron.
+
+### Laboratorio de depuración
+En Modelo predictivo se incluye una comparación de Tukey en Y, superficie, precio/m², ambos ejes y residuos, además de la distancia de Cook. Los filtros son temporales y se aplican al modelo únicamente mediante la casilla correspondiente. La tabla de escenarios incluye una regresión log-log exploratoria y una segmentación por zona y parroquia. La validación usa la misma partición reservada sin excluir registros de evaluación; los criterios de depuración se estiman solo con entrenamiento. El R² de ajuste no debe usarse aisladamente para elegir un criterio ni justificar eliminar ofertas válidas.
+
+## Laboratorio de Estadística Analítica
+
+La página `laboratorio.html` complementa las páginas existentes. Accesible desde Inicio, Estadística y Modelo predictivo. Conserva los 195 registros originales y la cartografía. La selección de muestra en cada página es independiente.
+
+- Guías informativas por indicador, centro, dispersión, posición, forma y relación lineal. Cuantiles individuales por interpolación tipo 7; momentos de forma normalizados por la desviación seleccionada (convención de clase); no se realiza una prueba de normalidad.
+- Media ponderada de precio unitario: peso = superficie, cuando corresponda. Muestral: n−1; poblacional: n. Los pares incompletos se omiten. CV no definido con media cero; si es negativa, se usa el valor absoluto y se advierte sobre la interpretación; correlación no definida con varianza cero.
+- Frecuencias por número o amplitud de intervalos, último intervalo cerrado en ambos extremos; las estimaciones agrupadas usan marcas de clase e interpolación. La moda agrupada se deja indefinida si las clases tienen amplitudes diferentes o empate modal.
+- Comparaciones por ubicación, zona y condiciones, con muestra, valores extremos y criterio configurable; los resultados son descriptivos.
+- Depuración Tukey opcional sobre la variable descriptiva seleccionada. Boxplots antes/después con escala común; se conservan los datos originales. Regresión flexible X/Y, curvas de costo y comparación antes/después. La superficie 3D original y las técnicas adicionales de depuración se mantienen en Modelo predictivo.
+- Calculadora manual de datos simples, agrupados, ponderados y pareados, con sustituciones numéricas. No modifica datos del proyecto. Usa punto decimal y NA para faltantes.
+- Referencia docente: [StatisticsHUB — Ing. Rodrigo Guamán](https://rodrigoguaman.github.io/statisticsHUB.github.io/).
+
+El laboratorio es estático (HTML, CSS y JavaScript, sin dependencias externas nuevas). Para actualizar GitHub Pages, reemplaza los archivos del repositorio con el contenido del ZIP y conserva main / raíz. Los resultados agrupados se distinguen de los exactos; las advertencias de curvatura son heurísticas y no una prueba formal. Las recomendaciones no constituyen tasación ni garantizan una venta.
+
+## Interpretaciones visibles en las páginas principales
+- Estadística: correlación de Pearson y covarianza al pie de la dispersión (si se elige escala log, también se muestra la referencia lineal sin transformación); panel de asimetría Pearson I/II, sesgo, curtosis y exceso con selector de variable; interpretación del diagrama de caja global y por ubicación.
+- Modelo predictivo: lectura de signos de residuos, MAE, mediana de errores absolutos, RMSE y error individual máximo, comparación por terciles del eje de estimación. La detección de curvatura o cambios de dispersión es exploratoria, no una prueba formal de heterocedasticidad.
+- Laboratorio: interpretación de ambos boxplots (la selección original y la filtrada), y diagnóstico de residuos según el par de variables seleccionado. Los nuevos accesos están presentes en la navegación principal.
+
+## Laboratorio complementario y sesión
+El laboratorio se abre desde el desplegable «Herramientas complementarias» de Estadística o Modelo predictivo. No forma parte de la navegación principal fuera de su página. La selección de muestra, capas, percentiles, frecuencias, parámetros, comparaciones y calculadora se conservan en sessionStorage en la misma pestaña; se reconstruyen los resultados desde las entradas guardadas. No se transmiten las entradas a un servidor. Al cerrar la pestaña se termina la sesión (sujeto al comportamiento de restauración del navegador); si el almacenamiento está deshabilitado, no se puede recuperar el estado. La base original no cambia.
+
+### Consulta matemática y lectura desplegable
+Las interpretaciones y las guías por categoría se presentan en paneles nativos desplegables, cerrados inicialmente. Los indicadores y gráficos no se ocultan. Las fórmulas se generan con MathML local, con sumatorias, radicales y fracciones completas; funcionan sin CDN. La convención muestral o poblacional del laboratorio actualiza las fórmulas y cálculos correspondientes. El cálculo manual de pares incorpora una tabla de productos, desviaciones y residuos, así como sustituciones numéricas.
+
+### Revisión final según el formulario y StatisticsHUB
+Se mantienen como predeterminados los cuantiles tipo 7 de R y los momentos estandarizados con s, como en el HUB. La calculadora permite elegir la posición k(n+1)/100 (tipo 6, con extremos acotados) del formulario y la convención poblacional para los cocientes de momentos. Se incluye Sturges, momentos agrupados, curtosis y fórmulas de regresión desarrolladas en términos de las sumatorias originales, sin depender de Sxx/Sxy. Las estimaciones para datos agrupados son aproximadas.
